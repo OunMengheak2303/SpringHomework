@@ -4,8 +4,10 @@ import com.example.bankingsystem.dto.CustomerRequest;
 import com.example.bankingsystem.dto.CustomerResponse;
 import com.example.bankingsystem.model.Customer;
 import com.example.bankingsystem.service.CustomerService;
+import jakarta.validation.Valid;
 import jdk.jfr.Registered;
 import lombok.Getter;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,9 +22,12 @@ public class CustomerController {
         this.customerService = customerService;
     }
     @PostMapping
-    public CustomerResponse saveCustomer(@RequestBody CustomerRequest customerRequest){
-        return customerService.saveCustom(customerRequest);
+    @ResponseStatus(HttpStatus.CREATED)
+    public CustomerResponse saveCustomer(@Valid @RequestBody CustomerRequest request) {
+
+        return customerService.saveCustom(request);
     }
+
     @GetMapping
     public List<CustomerResponse>getAll(){
         return customerService.getAll();
