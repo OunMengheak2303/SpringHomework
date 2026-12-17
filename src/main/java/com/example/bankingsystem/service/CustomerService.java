@@ -4,6 +4,8 @@ import com.example.bankingsystem.dto.AccountRequest;
 import com.example.bankingsystem.dto.AccountResponse;
 import com.example.bankingsystem.dto.CustomerRequest;
 import com.example.bankingsystem.dto.CustomerResponse;
+import com.example.bankingsystem.exception.DuplicateResourceException;
+import com.example.bankingsystem.exception.ResourceNotFoundException;
 import com.example.bankingsystem.model.Account;
 import com.example.bankingsystem.model.Customer;
 import com.example.bankingsystem.repository.CustomerRepository;
@@ -22,9 +24,9 @@ public class CustomerService {
     }
     public CustomerResponse saveCustom(CustomerRequest customerRequest){
         Customer customer = new Customer();
-        customer.setCustomerName(customerRequest.customerName());
-        customer.setGmail(customerRequest.gmail());
-        customer.setPhone(customerRequest.phone());
+        customer.setCustomerName(customerRequest.fullName());
+        customer.setGmail(customerRequest.email());
+        customer.setPhone(customerRequest.phoneNumber());
         return CustomerResponse.toCustomerEntity(customerRepository.save(customer));
 
     }
@@ -40,12 +42,18 @@ public class CustomerService {
 
     private Customer findCustomerOrThrow(Integer id){
         return customerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + id));
     }
-    public CustomerResponse updateCustomer (Integer id , CustomerRequest customer) {
+    public CustomerResponse updateCustomer(Integer id, CustomerRequest customerRequest){
         Customer existedCustomer = findCustomerOrThrow(id);
-        existedCustomer.setCustomerName(customer.customerName());
-        existedCustomer.setGmail(customer.gmail());
+
+        if(customerRepository.existsByGmailAndIdNot(customerRequest.email(), id)){
+            throw new DuplicateResourceException("Email already existed: " + customerRequest.email());
+        }
+        existedCustomer.setCustomerName(customerRequest.fullName());
+        existedCustomer.setGmail(customerRequest.email());
+        existedCustomer.setPhone(customerRequest.phoneNumber());
+
         return CustomerResponse.toCustomerEntity(customerRepository.save(existedCustomer));
     }
     public void deleteCustomer(Integer id) {
